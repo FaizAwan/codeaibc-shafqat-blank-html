@@ -60,8 +60,179 @@
 <body>
   <!-- existing application markup ... -->
   <!-- (All original sidebar, main sections, dialogs, etc. remain untouched) -->
-  
-  <!-- Login overlay will be injected by login.js if needed -->
-  <script src="login.js"></script>
+
+  <!-- Login overlay will be injected by the script below if needed -->
+  <script>
+    (function(){
+      const AUTH_KEY = 'ph_auth';
+      const overlayId = 'login-overlay';
+      const boxId = 'login-box';
+
+      // Helper: create SHA-256 hash of a password with a random salt
+      async function hashPassword(pwd, salt){
+        const enc = new TextEncoder();
+        const data = enc.encode(salt + pwd);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hashHex = hashArray.map(b=>b.toString(16).padStart(2,'0')).join('');
+        return `${salt}:${hashHex}`;
+      }
+
+      // Helper: verify password against stored hash
+      async function verifyPassword(pwd, stored){
+        const [salt, hash] = stored.split(':');
+        const test = await hashPassword(pwd, salt);
+        return test === stored;
+      }
+
+      // Generate a random salt (16 chars hex)
+      function genSalt(){ return [...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join(''); }
+
+      // Build overlay HTML (setup or login based on existence)
+      function buildOverlay(isSetup){
+        const overlay = document.createElement('div');
+        overlay.id = overlayId;
+        const box = document.createElement('div');
+        box.id = boxId;
+
+        const title = document.createElement('h2');
+        title.textContent = isSetup ? 'Create your login' : 'Login';
+        box.appendChild(title);
+
+        const form = document.createElement('form');
+        form.id = isSetup ? 'setup-form' : 'login-form';
+        form.autocomplete = 'off';
+
+        const idInput = document.createElement('input');
+        idInput.type = 'text';
+        idInput.placeholder = 'Login ID';
+        idInput.required = true;
+        idInput.minLength = 3;
+        idInput.id = 'login-id';
+        idInput.autocomplete = 'username';
+        form.appendChild(idInput);
+
+        const pwdInput = document.createElement('input');
+        pwdInput.type = 'password';
+        pwdInput.placeholder = 'Password';
+        pwdInput.required = true;
+        pwdInput.minLength = 6;
+        pwdInput.id = 'login-pwd';
+        pwdInput.autocomplete = 'current-password';
+        form.appendChild(pwdInput);
+
+        if(isSetup){
+          const confirmInput = document.createElement('input');
+          confirmInput.type = 'password';
+          confirmInput.placeholder = 'Confirm Password';
+          confirmInput.required = true;
+          confirmInput.minLength = 6;
+          confirmInput.id = 'login-pwd-confirm';
+          confirmInput.autocomplete = 'new-password';
+          form.appendChild(confirmInput);
+        }
+
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'error';
+        errorDiv.id = 'login-error';
+        form.appendChild(errorDiv);
+
+        const submitBtn = document.createElement('button');
+        submitBtn.type = 'submit';
+        submitBtn.textContent = isSetup ? 'Create Account' : 'Login';
+        form.appendChild(submitBtn);
+
+        form.addEventListener('submit', async e=>{
+          e.preventDefault();
+          errorDiv.textContent = '';
+          const idVal = idInput.value.trim();
+          const pwdVal = pwdInput.value;
+          if(isSetup){
+            const confVal = document.getElementById('login-pwd-confirm').value;
+            if(pwdVal !== confVal){
+              errorDiv.textContent = 'Passwords do not match.';
+              return;
+            }
+          }
+          if(idVal.length < 3){
+            errorDiv.textContent = 'Login ID must be at least 3 characters.';
+            return;
+          }
+          if(pwdVal.length < 6){
+            errorDiv.textContent = 'Password must be at least 6 characters.';
+            return;
+          }
+
+          if(isSetup){
+            const salt = genSalt();
+            const stored = await hashPassword(pwdVal, salt);
+            const payload = {id:idVal, hash:stored};
+            localStorage.setItem(AUTH_KEY, JSON.stringify(payload));
+            unlockApp();
+          }else{
+            const storedObj = JSON.parse(localStorage.getItem(AUTH_KEY));
+            if(!storedObj || storedObj.id !== idVal){
+              errorDiv.textContent = 'Invalid ID or password.';
+              return;
+            }
+            const ok = await verifyPassword(pwdVal, storedObj.hash);
+            if(ok){
+              unlockApp();
+            }else{
+              errorDiv.textContent = 'Invalid ID or password.';
+            }
+          }
+        });
+
+        box.appendChild(form);
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+      }
+
+      // Remove overlay and reveal app
+      function unlockApp(){
+        const ov = document.getElementById(overlayId);
+        if(ov) ov.remove();
+        // Ensure app UI is visible (in case hidden by CSS)
+        document.body.style.overflow = '';
+      }
+
+      // Show login overlay on every load; if no auth yet, show setup
+      function initAuth(){
+        const stored = localStorage.getItem(AUTH_KEY);
+        const isSetup = !stored;
+        buildOverlay(isSetup);
+        // Prevent scrolling while locked
+        document.body.style.overflow = 'hidden';
+      }
+
+      // Logout button injection
+      function injectLogout(){
+        const sidebar = document.querySelector('nav') || document.querySelector('.sidebar');
+        if(!sidebar) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'Logout';
+        btn.style.width = '100%';
+        btn.style.marginTop = '1rem';
+        btn.style.padding = '0.6rem';
+        btn.style.background = '#b91c1c';
+        btn.style.color = '#fff';
+        btn.style.border = 'none';
+        btn.style.borderRadius = '6px';
+        btn.style.cursor = 'pointer';
+        btn.addEventListener('click',()=>{ initAuth(); });
+        sidebar.appendChild(btn);
+      }
+
+      // Run on DOM ready
+      if(document.readyState === 'loading'){
+        document.addEventListener('DOMContentLoaded',()=>{ initAuth(); injectLogout(); });
+      }else{
+        initAuth();
+        injectLogout();
+      }
+    })();
+  </script>
 </body>
 </html>
