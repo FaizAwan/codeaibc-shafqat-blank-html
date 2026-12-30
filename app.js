@@ -221,36 +221,111 @@
   searchInput.addEventListener("input", renderMeds);
   catFilter.addEventListener("change", renderMeds);
 
-  /* ---------- Render: Stock ---------- */
+  /* ---------- Render: Stock (alerts list + manual restock form) ---------- */
+  var rsCategory = document.getElementById("rsCategory"), rsMed = document.getElementById("rsMed");
+  var rsQty = document.getElementById("rsQty"), rsBatch = document.getElementById("rsBatch");
+  var rsExpiry = document.getElementById("rsExpiry"), rsSupplier = document.getElementById("rsSupplier");
+  var rsPrice = document.getElementById("rsPrice"), rsError = document.getElementById("rsError");
+
   function renderStock() {
-    var low = data.meds.filter(function (m) { return m.stock > 0 && m.stock <= LOW_STOCK; });
-    var out = data.meds.filter(function (m) { return m.stock <= 0; });
-    function table(list, cls) {
-      var html = '<table><thead><tr><th>Name</th><th>Category</th><th>Stock</th><th>Supplier</th><th>Restock</th></tr></thead><tbody>';
-      if (!list.length) html += '<tr><td colspan="5">Nothing here. Good job.</td></tr>';
-      list.forEach(function (m) {
-        html += "<tr><td>" + esc(m.name) + "</td><td>" + esc(m.category) + "</td><td>" + m.stock + "</td><td>" + esc(m.supplier) +
-          '</td><td class="actions"><input type="number" min="1" value="10" class="restock-qty" data-for="' + m.id + '" style="width:80px;min-height:0;padding:.25rem .4rem" aria-label="Restock quantity for ' + esc(m.name) + '"> ' +
-          '<button class="row-btn" data-restock="' + m.id + '">Restock</button></td></tr>';
-      });
-      return html + "</tbody></table>";
-    }
-    document.getElementById("lowStock").innerHTML = table(low);
-    document.getElementById("outStock").innerHTML = table(out);
-    document.querySelectorAll("[data-restock]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var id = Number(b.dataset.restock);
-        var qty = parseInt(document.querySelector('.restock-qty[data-for="' + id + '"]').value, 10);
-        var m = data.meds.find(function (x) { return x.id === id; });
-        if (m && !isNaN(qty) && qty > 0) {
-          m.stock += qty;
-          save(data);
-          toast("Added " + qty + " units to " + m.name + ".");
-          renderAll();
-        }
-      });
+    // Combined low-stock / out-of-stock list, sorted by stock ascending (lowest first)
+    var alerts = data.meds.filter(function (m) { return m.stock <= LOW_STOCK; })
+      .sort(function (a, b) { return a.stock - b.stock; });
+    var html = '<table><thead><tr><th>Medicine</th><th>Category</th><th>Current stock</th><th>Status</th><th>Expiry</th><th>Restock</th></tr></thead><tbody>';
+    if (!alerts.length) html += '<tr><td colspan="6">Nothing here. Good job.</td></tr>';
+    alerts.forEach(function (m) {
+      html += "<tr><td>" + esc(m.name) + "</td><td>" + esc(m.category) + "</td>" +
+        '<td class="stock-cell' + (m.stock <= 0 ? " stock-out" : " stock-low") + '">' + m.stock + " units</td>" +
+        "<td>" + badge(m) + "</td><td>" + esc(m.expiry) + "</td>" +
+        '<td class="actions"><button class="row-btn" data-restock="' + m.id + '">Restock</button></td></tr>';
     });
+    html += "</tbody></table>";
+    document.getElementById("stockAlerts").innerHTML = html;
+    document.getElementById("stockAlerts").querySelectorAll("[data-restock]").forEach(function (b) {
+      b.addEventListener("click", function () { prefillRestock(Number(b.dataset.restock)); });
+    });
+
+    // Category dropdown for the manual restock form (keep current selection)
+    var cats = {};
+    data.meds.forEach(function (m) { cats[m.category] = 1; });
+    var curCat = rsCategory.value;
+    rsCategory.innerHTML = '<option value="">Select category...</option><option value="*">All categories</option>' +
+      Object.keys(cats).sort().map(function (c) {
+        return '<option value="' + esc(c) + '">' + esc(c) + "</option>";
+      }).join("");
+    rsCategory.value = (curCat === "*" || cats[curCat]) ? curCat : "";
+    populateRestockMeds();
   }
+
+  // Fill the medicine dropdown based on the selected category (or All)
+  function populateRestockMeds() {
+    var cat = rsCategory.value;
+    var cur = rsMed.value;
+    var list = data.meds.filter(function (m) { return !cat || cat === "*" || m.category === cat; })
+      .sort(function (a, b) { return a.name.localeCompare(b.name); });
+    rsMed.innerHTML = '<option value="">Select medicine...</option>' + list.map(function (m) {
+      return '<option value="' + m.id + '">' + esc(m.name) + " (stock: " + m.stock + ")</option>";
+    }).join("");
+    rsMed.value = list.some(function (m) { return String(m.id) === cur; }) ? cur : "";
+    if (rsMed.value) prefillRestockFields();
+    else prefillRestockFields(null);
+  }
+
+  // Pre-fill batch / expiry / supplier / price from the selected medicine (still editable)
+  function prefillRestockFields() {
+    var m = data.meds.find(function (x) { return x.id === Number(rsMed.value); });
+    rsBatch.value = m ? m.batch : "";
+    rsExpiry.value = m ? m.expiry : "";
+    rsSupplier.value = m ? m.supplier : "";
+    rsPrice.value = m ? m.price : "";
+  }
+
+  // Row "Restock" button: pre-select this medicine in the form and scroll to it
+  function prefillRestock(id) {
+    var m = data.meds.find(function (x) { return x.id === id; });
+    if (!m) return;
+    rsCategory.value = m.category;
+    populateRestockMeds();
+    rsMed.value = String(m.id);
+    prefillRestockFields();
+    rsError.hidden = true;
+    document.getElementById("restockForm").scrollIntoView({ behavior: "smooth", block: "start" });
+    rsQty.focus();
+    toast("Selected " + m.name + " for restock.");
+  }
+
+  rsCategory.addEventListener("change", populateRestockMeds);
+  rsMed.addEventListener("change", prefillRestockFields);
+
+  document.getElementById("restockForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var m = data.meds.find(function (x) { return x.id === Number(rsMed.value); });
+    var qty = parseInt(rsQty.value, 10);
+    if (!m) {
+      rsError.textContent = "Please select a medicine to restock.";
+      rsError.hidden = false;
+      return;
+    }
+    if (isNaN(qty) || qty <= 0) {
+      rsError.textContent = "Quantity to add must be a number greater than 0.";
+      rsError.hidden = false;
+      return;
+    }
+    rsError.hidden = true;
+    var before = m.stock;
+    m.stock += qty;
+    // Apply edited details only if the field was changed
+    var batch = rsBatch.value.trim(), supplier = rsSupplier.value.trim();
+    var price = parseFloat(rsPrice.value);
+    if (batch && batch !== m.batch) m.batch = batch;
+    if (rsExpiry.value && rsExpiry.value !== m.expiry) m.expiry = rsExpiry.value;
+    if (supplier && supplier !== m.supplier) m.supplier = supplier;
+    if (!isNaN(price) && price >= 0 && price !== m.price) m.price = price;
+    save(data);
+    rsQty.value = "";
+    toast("Restocked " + m.name + ": " + before + " + " + qty + " = " + m.stock + " units");
+    renderAll();
+  });
 
   /* ---------- Render: Expiry ---------- */
   function renderExpiry() {
@@ -284,17 +359,28 @@
     var cards = [
       { label: "Total medicines", value: data.meds.length, cls: "" },
       { label: "Total stock units", value: totalUnits, cls: "" },
-      { label: "Low stock alerts", value: lowCount + outCount, cls: "alert" },
+      { label: "Low stock alerts", value: lowCount + outCount, cls: "alert clickable", hint: "Click to view list", goto: "stock" },
       { label: "Expiring soon", value: expCount, cls: "warn" },
       { label: "Today's sales", value: money(todayTotal), cls: "" },
       { label: "Total revenue", value: money(allTotal), cls: "" }
     ];
     document.getElementById("stats").innerHTML = cards.map(function (c) {
-      return '<div class="stat ' + c.cls + '"><div class="stat-label">' + c.label + '</div><div class="stat-value">' + c.value + "</div></div>";
+      var hint = c.hint ? '<div class="stat-hint">' + c.hint + "</div>" : "";
+      if (c.goto) {
+        return '<button class="stat ' + c.cls + '" data-goto="' + c.goto + '" type="button">' +
+          '<div class="stat-label">' + c.label + '</div><div class="stat-value">' + c.value + "</div>" + hint + "</button>";
+      }
+      return '<div class="stat ' + c.cls + '"><div class="stat-label">' + c.label + '</div><div class="stat-value">' + c.value + "</div>" + hint + "</div>";
     }).join("");
     var recent = data.sales.slice().sort(function (a, b) { return b.id - a.id; }).slice(0, 5);
     document.getElementById("recentSales").innerHTML = salesTable(recent);
   }
+
+  // Clickable stat card: jump to the Stock section (event delegation, survives re-renders)
+  document.getElementById("stats").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-goto]");
+    if (btn) showSection(btn.dataset.goto);
+  });
 
   /* ---------- Sales / POS ---------- */
   function salesTable(list) {

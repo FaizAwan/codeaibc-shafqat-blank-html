@@ -51,6 +51,7 @@ main{padding:1.6rem 4vw 3rem}
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.9rem 1.2rem;border-bottom:1px solid var(--border)}
 .panel-head h2{margin:0;font-size:1rem;overflow-wrap:break-word;min-width:0}
+.panel-note{color:var(--muted);font-size:.85rem}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:640px}
 th,td{padding:.7rem 1rem;text-align:left;border-bottom:1px solid var(--border);font-size:.92rem}
@@ -70,6 +71,21 @@ td.actions{white-space:nowrap}
 .stat-value{font-size:1.7rem;font-weight:700;margin-top:.2rem}
 .stat.alert .stat-value{color:var(--danger)}
 .stat.warn .stat-value{color:var(--warn)}
+/* Clickable stat card (dashboard -> low stock list) */
+button.stat{width:100%;text-align:left}
+.stat.clickable{cursor:pointer;transition:box-shadow .18s ease-out,transform .18s ease-out,border-color .18s ease-out}
+.stat.clickable:hover{border-color:var(--danger);box-shadow:0 4px 18px rgba(192,57,43,.15);transform:translateY(-2px)}
+.stat-hint{margin-top:.4rem;font-size:.78rem;color:var(--danger);font-weight:600}
+
+/* Stock alert table: highlighted stock quantity */
+.stock-cell{font-weight:700}
+.stock-cell.stock-low{color:var(--warn)}
+.stock-cell.stock-out{color:var(--danger)}
+
+/* Manual restock form */
+.restock-form{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;padding:1rem 1.2rem}
+.restock-form .cart-actions{grid-column:1/-1;justify-content:flex-start}
+.restock-form .form-error{grid-column:1/-1;margin:0}
 
 /* Badges */
 .badge{display:inline-block;padding:.18rem .6rem;border-radius:99px;font-size:.78rem;font-weight:600}
@@ -118,12 +134,14 @@ input:focus,select:focus{border-color:var(--accent)}
   .menu-btn{display:block}
   .pos-grid{grid-template-columns:1fr}
   .med-form{grid-template-columns:1fr}
+  .restock-form{grid-template-columns:1fr 1fr}
 }
 @media (max-width:560px){
   .pos-form-grid{grid-template-columns:1fr}
   .toolbar{align-items:stretch}
   .toolbar .btn{width:100%}
   .today{display:none}
+  .restock-form{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
