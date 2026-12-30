@@ -29,3 +29,4 @@ function checkout(){if(!cart.length)return;cart.forEach(c=>meds.find(m=>m.id==c.
 function resetData(){localStorage.removeItem('ph_meds');localStorage.removeItem('ph_sales');location.reload()}
 render();show('dashboard');
 </script></body></html>
+<script>try{navigator.serviceWorker.register('./app.js')}catch(e){}const pill=document.createElement('div');pill.style.cssText='position:fixed;right:14px;bottom:14px;z-index:99;padding:9px 14px;border-radius:20px;color:#fff;font:bold 14px Arial;box-shadow:0 2px 8px #0004';function net(){pill.textContent=navigator.onLine?'● Online — offline ready':'● Offline mode — system working';pill.style.background=navigator.onLine?'#059669':'#d97706'}addEventListener('online',net);addEventListener('offline',net);document.body.appendChild(pill);net();</script>
