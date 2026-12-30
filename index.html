@@ -1,136 +1,31 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Pharmacy Medical Store</title>
-    <link rel="stylesheet" href="./css/styles.css">
-</head>
-<body>
-    <nav class="sidebar" id="sidebar">
-        <!-- sidebar navigation (unchanged) -->
-    </nav>
-
-    <main class="main-content">
-        <!-- Dashboard -->
-        <section id="view-dashboard" class="view">
-            <h1>Dashboard</h1>
-            <div class="cards">
-                <div class="card" id="card-low-stock" tabindex="0" role="button" aria-pressed="false" title="Click to view list">
-                    <h2>Low stock alerts</h2>
-                    <p id="low-stock-count">0</p>
-                </div>
-                <!-- other dashboard cards -->
-            </div>
-        </section>
-
-        <!-- Medicines -->
-        <section id="view-medicines" class="view" hidden>
-            <h1>Medicines</h1>
-            <!-- Medicines table (unchanged) -->
-        </section>
-
-        <!-- Stock (now also shows low‑stock list) -->
-        <section id="view-stock" class="view" hidden>
-            <h1>Stock</h1>
-
-            <!-- Manual Restock Form -->
-            <form id="restock-form">
-                <h2>Manual Restock</h2>
-                <label for="restock-category">Category</label>
-                <input type="text" id="restock-category" list="category-list" placeholder="Select or type a category" required>
-
-                <label for="restock-medicine">Medicine</label>
-                <input type="text" id="restock-medicine" list="medicine-list" placeholder="Select medicine" required>
-
-                <label for="restock-qty">Quantity to add</label>
-                <input type="number" id="restock-qty" min="1" required>
-
-                <label for="restock-batch">Batch (optional)</label>
-                <input type="text" id="restock-batch">
-
-                <label for="restock-expiry">Expiry date (optional)</label>
-                <input type="date" id="restock-expiry">
-
-                <label for="restock-supplier">Supplier (optional)</label>
-                <input type="text" id="restock-supplier">
-
-                <label for="restock-price">Price per unit (optional)</label>
-                <input type="number" step="0.01" id="restock-price">
-
-                <button type="submit">Restock</button>
-                <p id="restock-msg" class="msg"></p>
-            </form>
-
-            <!-- Low‑stock / Out‑of‑stock Table -->
-            <h2>Low & Out‑of‑stock Medicines</h2>
-            <table id="low-stock-table">
-                <thead>
-                    <tr>
-                        <th>Medicine</th>
-                        <th>Category</th>
-                        <th>Current Stock</th>
-                        <th>Status</th>
-                        <th>Expiry</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
-        </section>
-
-        <!-- Sales / POS -->
-        <section id="view-sales" class="view" hidden>
-            <h1>Sales / POS</h1>
-
-            <!-- Summary Cards -->
-            <div class="summary-cards">
-                <div class="summary-card" id="summary-customers">
-                    <h3>Total customers</h3>
-                    <p class="total" id="total-customers">0</p>
-                    <small id="today-customers"></small>
-                </div>
-                <div class="summary-card" id="summary-items">
-                    <h3>Total items sold</h3>
-                    <p class="total" id="total-items">0</p>
-                    <small id="today-items"></small>
-                </div>
-                <div class="summary-card" id="summary-amount">
-                    <h3>Total sale amount</h3>
-                    <p class="total" id="total-amount">Rs 0.00</p>
-                    <small id="today-amount"></small>
-                </div>
-            </div>
-
-            <!-- POS form & sales history (unchanged) -->
-        </section>
-
-        <!-- other sections ... -->
-    </main>
-
-    <!-- Datalist for categories (global) -->
-    <datalist id="category-list">
-        <option value="Syringe">
-        <option value="Needle">
-        <option value="Drip / IV Set">
-        <option value="Cannula">
-        <option value="Surgical Items">
-        <option value="Medical Supplies">
-        <option value="Bandage / Dressing">
-        <option value="Gloves">
-        <option value="Mask">
-        <option value="First Aid">
-        <option value="Painkiller">
-        <option value="Antibiotic">
-        <option value="Allergy">
-        <option value="Gastric">
-        <option value="Diabetes">
-        <option value="Respiratory">
-        <option value="Supplement">
-    </datalist>
-
-    <!-- Datalist for medicines (populated by JS) -->
-    <datalist id="medicine-list"></datalist>
-
-    <script src="./js/app.js"></script>
-</body>
-</html>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pharmacy Medical Store System</title><style>[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#eef7f4;color:#123}aside{position:fixed;left:0;top:0;bottom:0;width:220px;background:#065f46;color:#fff;padding:20px}aside h2{font-size:20px}aside button{display:block;width:100%;margin:8px 0;padding:12px;border:0;border-radius:8px;background:transparent;color:#fff;text-align:left;cursor:pointer;font-size:15px}aside button.on,aside button:hover{background:#0d9488}main{margin-left:220px;padding:24px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 8px #0002}.card b{font-size:26px;color:#047857}.click{cursor:pointer}.click:hover{outline:2px solid #0d9488}table{width:100%;border-collapse:collapse;background:#fff;margin:12px 0}th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left}th{background:#d1fae5}input,select{padding:9px;margin:4px;border:1px solid #aaa;border-radius:7px}.btn{background:#059669;color:#fff;border:0;padding:10px 16px;border-radius:8px;cursor:pointer;margin:4px}.red{background:#dc2626}.badge{padding:3px 8px;border-radius:12px;background:#d1fae5}.low{background:#fef3c7}.out{background:#fee2e2}form{background:#fff;padding:14px;border-radius:12px;margin:12px 0}.msg{color:#047857;font-weight:bold}@media(max-width:700px){aside{position:static;width:auto}main{margin:0}}</style></head><body><aside><h2>💊 Pharmacy Medical Store</h2><p>Medicines • Stock • Expiry • Sales</p><div id="nav"></div><button onclick="resetData()">↺ Reset demo data</button></aside><main><h1 id="title">Dashboard</h1><section id="v-dashboard"></section><section id="v-medicines" hidden></section><section id="v-stock" hidden></section><section id="v-expiry" hidden></section><section id="v-sales" hidden></section></main><datalist id="cats"></datalist><script>
+const PRESET=['Painkiller','Antibiotic','Allergy','Gastric','Diabetes','Respiratory','Supplement','Syringe','Needle','Drip / IV Set','Cannula','Surgical Items','Medical Supplies','Bandage / Dressing','Gloves','Mask','First Aid'];
+const SEED=[['Paracetamol 500mg','Painkiller','B101',20,8,'2027-06-30','MediSupply'],['Ibuprofen 400mg','Painkiller','B102',35,0,'2026-11-30','MediSupply'],['Amoxicillin 250mg','Antibiotic','B201',120,0,'2027-03-31','PharmaCorp'],['Cetirizine 10mg','Allergy','B301',25,9,'2027-01-15','HealthLine'],['Omeprazole 20mg','Gastric','B401',60,12,'2026-12-31','PharmaCorp'],['Salbutamol Inhaler','Respiratory','B501',450,14,'2027-08-31','HealthLine'],['Metformin 500mg','Diabetes','B601',40,120,'2027-10-31','MediSupply'],['Vitamin D3','Supplement','B701',300,80,'2027-05-31','HealthLine'],['Azithromycin 500mg','Antibiotic','B202',220,45,'2027-02-28','PharmaCorp'],['Aspirin 75mg','Painkiller','B103',15,200,'2026-10-31','MediSupply'],['Loratadine 10mg','Allergy','B302',30,65,'2027-07-31','HealthLine'],['Insulin Glargine','Diabetes','B602',1800,25,'2027-04-30','PharmaCorp'],['Multivitamin','Supplement','B702',550,90,'2027-09-30','HealthLine'],['Cough Syrup 120ml','Respiratory','B502',180,55,'2027-01-31','MediSupply'],['Disposable Syringe 5ml','Syringe','S101',25,300,'2028-12-31','SurgicalCo'],['Hypodermic Needle 23G','Needle','N101',15,250,'2028-06-30','SurgicalCo'],['Drip Set / IV Infusion Set','Drip / IV Set','D101',120,60,'2028-03-31','SurgicalCo'],['IV Cannula 22G','Cannula','C101',90,40,'2028-09-30','SurgicalCo']].map((a,i)=>({id:i+1,name:a[0],cat:a[1],batch:a[2],price:a[3],stock:a[4],expiry:a[5],supplier:a[6]}));
+let meds=JSON.parse(localStorage.getItem('ph_meds')||'null')||SEED;
+let sales=JSON.parse(localStorage.getItem('ph_sales')||'null')||[{date:new Date().toISOString().slice(0,10),customer:'Ahmed',items:'Paracetamol 500mg x2',qty:2,total:40},{date:new Date().toISOString().slice(0,10),customer:'Fatima',items:'Vitamin D3 x1',qty:1,total:300},{date:new Date().toISOString().slice(0,10),customer:'Ali',items:'Disposable Syringe 5ml x4',qty:4,total:100}];
+let cart=[],editId=null,msg='';const $=id=>document.getElementById(id);const save=()=>{localStorage.setItem('ph_meds',JSON.stringify(meds));localStorage.setItem('ph_sales',JSON.stringify(sales))};
+const days=d=>Math.ceil((new Date(d)-new Date(new Date().toDateString()))/864e5);const status=m=>days(m.expiry)<0?'Expired':m.stock==0?'Out of Stock':m.stock<=15?'Low Stock':days(m.expiry)<=90?'Expiring Soon':'In Stock';
+const cats=()=>[...new Set([...PRESET,...meds.map(m=>m.cat)])];
+function show(v){document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!='v-'+v);$('title').textContent={dashboard:'Dashboard',medicines:'Medicines',stock:'Stock',expiry:'Expiry',sales:'Sales / POS'}[v];document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v))}
+$('nav').innerHTML=['dashboard|▦ Dashboard','medicines|💊 Medicines','stock|▤ Stock','expiry|◷ Expiry','sales|🧾 Sales / POS'].map(x=>{let[a,b]=x.split('|');return `<button data-v="${a}" onclick="show('${a}')">${b}</button>`}).join('');
+function table(rows,cols){return '<table><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+rows+'</table>'}
+function render(){$('cats').innerHTML=cats().map(c=>`<option value="${c}">`).join('');let low=meds.filter(m=>m.stock<=15).sort((a,b)=>a.stock-b.stock),exp=meds.filter(m=>days(m.expiry)<=90).sort((a,b)=>a.expiry.localeCompare(b.expiry)),today=sales.filter(s=>s.date==new Date().toISOString().slice(0,10));
+$('v-dashboard').innerHTML=`<div class="cards">${[['Total medicines',meds.length],['Total stock units',meds.reduce((a,m)=>a+m.stock,0)],['Low stock alerts',low.length,'show(\'stock\')','Click to view list'],['Expiring soon',exp.length],['Today\'s sales','Rs '+today.reduce((a,s)=>a+s.total,0).toFixed(2)],['Total sale amount','Rs '+sales.reduce((a,s)=>a+s.total,0).toFixed(2)]].map(c=>`<div class="card ${c[2]?'click':''}" ${c[2]?`onclick="${c[2]}"`:''}><div>${c[0]}</div><b>${c[1]}</b>${c[3]?'<div>'+c[3]+'</div>':''}</div>`).join('')}</div><h3>Recent sales</h3>`+table(sales.slice(-5).reverse().map(s=>`<tr><td>${s.date}</td><td>${s.customer}</td><td>${s.items}</td><td>Rs ${s.total.toFixed(2)}</td></tr>`).join(''),['Date','Customer','Items','Total']);
+let q=($('q')||{}).value||'',f=($('f')||{}).value||'';
+$('v-medicines').innerHTML=`<input id="q" placeholder="Search medicine" value="${q}" oninput="render()"><select id="f" onchange="render()"><option value="">All categories</option>${cats().map(c=>`<option ${c==f?'selected':''}>${c}</option>`).join('')}</select><form onsubmit="addMed(event)"><h3>${editId?'Edit':'Add'} medicine / item</h3><input id="mname" placeholder="Name" required><input id="mcat" list="cats" placeholder="Category: select or write manually e.g. Syringe" required><input id="mbatch" placeholder="Batch"><input id="mprice" type="number" step="0.01" placeholder="Price Rs" required><input id="mstock" type="number" placeholder="Stock" required><input id="mexp" type="date" required><input id="msup" placeholder="Supplier"><button class="btn">Save</button></form>`+table(meds.filter(m=>(!q||m.name.toLowerCase().includes(q.toLowerCase()))&&(!f||m.cat==f)).map(m=>`<tr><td>${m.name}</td><td>${m.cat}</td><td>${m.batch}</td><td>Rs ${m.price}</td><td>${m.stock}</td><td>${m.expiry}</td><td>${m.supplier}</td><td><span class="badge ${m.stock==0?'out':m.stock<=15?'low':''}">${status(m)}</span></td><td><button onclick="editMed(${m.id})">Edit</button> <button onclick="delMed(${m.id})">Delete</button></td></tr>`).join(''),['Medicine','Category','Batch','Price','Stock','Expiry','Supplier','Status','Action']);
+$('v-stock').innerHTML=`<h3>Low stock & out of stock list</h3>`+table(low.map(m=>`<tr><td>${m.name}</td><td>${m.cat}</td><td><b>${m.stock}</b></td><td>${status(m)}</td><td>${m.expiry}</td><td><button class="btn" onclick="pickRestock(${m.id})">Restock</button></td></tr>`).join(''),['Medicine','Category','Current stock','Status','Expiry','Action'])+`<form id="rform" onsubmit="restock(event)"><h3>Manual restock</h3><label>Category (select or write manually)</label><input id="rcat" list="cats" placeholder="e.g. Syringe, Needle, Drip / IV Set, Cannula" oninput="fillRestockMeds()"><label>Medicine / item</label><select id="rmed" onchange="prefill()"></select><input id="rqty" type="number" min="1" placeholder="Quantity to add" required><input id="rbatch" placeholder="Batch"><input id="rexp" type="date"><input id="rsup" placeholder="Supplier"><input id="rprice" type="number" step="0.01" placeholder="Price Rs"><button class="btn">Restock stock</button><p class="msg">${msg}</p></form>`;fillRestockMeds();
+$('v-expiry').innerHTML='<h3>Expiring within 90 days / expired</h3>'+table(exp.map(m=>`<tr><td>${m.name}</td><td>${m.cat}</td><td>${m.stock}</td><td>${m.expiry}</td><td>${days(m.expiry)} days</td><td>${status(m)}</td></tr>`).join(''),['Medicine','Category','Stock','Expiry','Days left','Status']);
+let tc=sales.length,ti=sales.reduce((a,s)=>a+(s.qty||0),0),ta=sales.reduce((a,s)=>a+s.total,0);
+$('v-sales').innerHTML=`<div class="cards"><div class="card"><div>Total customers</div><b>${tc}</b><div>Today: ${today.length} people</div></div><div class="card"><div>Total items sold</div><b>${ti}</b><div>Today: ${today.reduce((a,s)=>a+(s.qty||0),0)} items</div></div><div class="card"><div>Total sale amount</div><b>Rs ${ta.toFixed(2)}</b><div>Today: Rs ${today.reduce((a,s)=>a+s.total,0).toFixed(2)}</div></div></div><form onsubmit="addCart(event)"><h3>New sale</h3><select id="smed">${meds.filter(m=>m.stock>0).map(m=>`<option value="${m.id}">${m.name} (${m.cat}) - Rs ${m.price} (stock: ${m.stock})</option>`).join('')}</select><input id="sqty" type="number" min="1" value="1" required><input id="scust" placeholder="Customer name" required><button class="btn">Add to cart</button></form><div class="card"><h3>Cart</h3>${cart.map(c=>`<p>${c.name} x${c.qty} = Rs ${(c.price*c.qty).toFixed(2)}</p>`).join('')||'Cart is empty'}<p><b>Total: Rs ${cart.reduce((a,c)=>a+c.price*c.qty,0).toFixed(2)}</b></p><button class="btn" onclick="checkout()">Checkout</button><p class="msg" id="receipt"></p></div><h3>Sales history</h3>`+table([...sales].reverse().map(s=>`<tr><td>${s.date}</td><td>${s.customer}</td><td>${s.items}</td><td>${s.qty||''}</td><td>Rs ${s.total.toFixed(2)}</td></tr>`).join(''),['Date','Customer','Items','Qty','Total']);save()}
+function fillRestockMeds(){let c=($('rcat')||{}).value||'',s=$('rmed');if(!s)return;let list=meds.filter(m=>!c||m.cat.toLowerCase()==c.toLowerCase());s.innerHTML=(list.length?list:meds).map(m=>`<option value="${m.id}">${m.name} (stock: ${m.stock})</option>`).join('');prefill()}
+function prefill(){let m=meds.find(x=>x.id==($('rmed')||{}).value);if(!m)return;$('rbatch').value=m.batch;$('rexp').value=m.expiry;$('rsup').value=m.supplier;$('rprice').value=m.price}
+function pickRestock(id){let m=meds.find(x=>x.id==id);show('stock');$('rcat').value=m.cat;fillRestockMeds();$('rmed').value=id;prefill();$('rform').scrollIntoView()}
+function restock(e){e.preventDefault();let m=meds.find(x=>x.id==$('rmed').value),q=+$('rqty').value;if(!m||q<=0){msg='Select a medicine and quantity greater than 0.';render();show('stock');return}let old=m.stock;m.stock+=q;if($('rcat').value.trim())m.cat=$('rcat').value.trim();m.batch=$('rbatch').value||m.batch;m.expiry=$('rexp').value||m.expiry;m.supplier=$('rsup').value||m.supplier;m.price=+$('rprice').value||m.price;msg=`Restocked ${m.name}: ${old} + ${q} = ${m.stock} units`;render();show('stock')}
+function addMed(e){e.preventDefault();let d={name:$('mname').value,cat:$('mcat').value.trim(),batch:$('mbatch').value,price:+$('mprice').value,stock:+$('mstock').value,expiry:$('mexp').value,supplier:$('msup').value};if(editId){Object.assign(meds.find(m=>m.id==editId),d);editId=null}else meds.push({id:Date.now(),...d});render();show('medicines')}
+function editMed(id){let m=meds.find(x=>x.id==id);editId=id;render();show('medicines');$('mname').value=m.name;$('mcat').value=m.cat;$('mbatch').value=m.batch;$('mprice').value=m.price;$('mstock').value=m.stock;$('mexp').value=m.expiry;$('msup').value=m.supplier}
+function delMed(id){meds=meds.filter(m=>m.id!=id);render();show('medicines')}
+function addCart(e){e.preventDefault();let m=meds.find(x=>x.id==$('smed').value),q=+$('sqty').value;if(q>m.stock){alert('Not enough stock');return}cart.push({id:m.id,name:m.name,price:m.price,qty:q,customer:$('scust').value});render();show('sales');$('scust').value=cart[0].customer}
+function checkout(){if(!cart.length)return;cart.forEach(c=>meds.find(m=>m.id==c.id).stock-=c.qty);let total=cart.reduce((a,c)=>a+c.price*c.qty,0),qty=cart.reduce((a,c)=>a+c.qty,0);sales.push({date:new Date().toISOString().slice(0,10),customer:cart[0].customer,items:cart.map(c=>c.name+' x'+c.qty).join(', '),qty,total});cart=[];render();show('sales');$('receipt').textContent='Sale completed. Receipt total: Rs '+total.toFixed(2)}
+function resetData(){localStorage.removeItem('ph_meds');localStorage.removeItem('ph_sales');location.reload()}
+render();show('dashboard');
+</script></body></html>
