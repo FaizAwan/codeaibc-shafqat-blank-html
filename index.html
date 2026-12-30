@@ -1,238 +1,33 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Pharmacy Medical Store System</title>
-  <link rel="stylesheet" href="styles.css">
-  <style>
-    /* login overlay – ensures it covers everything when active */
-    #login-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.6);
-      backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 9999;
-    }
-    #login-box {
-      background: #fff;
-      border-radius: 12px;
-      padding: 2rem;
-      max-width: 360px;
-      width: 90%;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    }
-    #login-box h2 {
-      margin-top: 0;
-      color: #065f46;
-      font-family: Arial, sans-serif;
-      text-align: center;
-    }
-    #login-box input {
-      width: 100%;
-      padding: 0.5rem;
-      margin: 0.5rem 0;
-      border: 1px solid #aaa;
-      border-radius: 6px;
-      font-size: 1rem;
-    }
-    #login-box button {
-      width: 100%;
-      padding: 0.6rem;
-      margin-top: 0.8rem;
-      background: #059669;
-      color: #fff;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 1rem;
-    }
-    #login-box .error {
-      color: #b91c1c;
-      font-size: 0.9rem;
-      margin-top: 0.4rem;
-    }
-  </style>
-</head>
-<body>
-  <!-- existing application markup ... -->
-  <!-- (All original sidebar, main sections, dialogs, etc. remain untouched) -->
-
-  <!-- Login overlay will be injected by the script below if needed -->
-  <script>
-    (function(){
-      const AUTH_KEY = 'ph_auth';
-      const overlayId = 'login-overlay';
-      const boxId = 'login-box';
-
-      // Helper: create SHA-256 hash of a password with a random salt
-      async function hashPassword(pwd, salt){
-        const enc = new TextEncoder();
-        const data = enc.encode(salt + pwd);
-        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-        const hashArray = Array.from(new Uint8Array(hashBuffer));
-        const hashHex = hashArray.map(b=>b.toString(16).padStart(2,'0')).join('');
-        return `${salt}:${hashHex}`;
-      }
-
-      // Helper: verify password against stored hash
-      async function verifyPassword(pwd, stored){
-        const [salt, hash] = stored.split(':');
-        const test = await hashPassword(pwd, salt);
-        return test === stored;
-      }
-
-      // Generate a random salt (16 chars hex)
-      function genSalt(){ return [...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join(''); }
-
-      // Build overlay HTML (setup or login based on existence)
-      function buildOverlay(isSetup){
-        const overlay = document.createElement('div');
-        overlay.id = overlayId;
-        const box = document.createElement('div');
-        box.id = boxId;
-
-        const title = document.createElement('h2');
-        title.textContent = isSetup ? 'Create your login' : 'Login';
-        box.appendChild(title);
-
-        const form = document.createElement('form');
-        form.id = isSetup ? 'setup-form' : 'login-form';
-        form.autocomplete = 'off';
-
-        const idInput = document.createElement('input');
-        idInput.type = 'text';
-        idInput.placeholder = 'Login ID';
-        idInput.required = true;
-        idInput.minLength = 3;
-        idInput.id = 'login-id';
-        idInput.autocomplete = 'username';
-        form.appendChild(idInput);
-
-        const pwdInput = document.createElement('input');
-        pwdInput.type = 'password';
-        pwdInput.placeholder = 'Password';
-        pwdInput.required = true;
-        pwdInput.minLength = 6;
-        pwdInput.id = 'login-pwd';
-        pwdInput.autocomplete = 'current-password';
-        form.appendChild(pwdInput);
-
-        if(isSetup){
-          const confirmInput = document.createElement('input');
-          confirmInput.type = 'password';
-          confirmInput.placeholder = 'Confirm Password';
-          confirmInput.required = true;
-          confirmInput.minLength = 6;
-          confirmInput.id = 'login-pwd-confirm';
-          confirmInput.autocomplete = 'new-password';
-          form.appendChild(confirmInput);
-        }
-
-        const errorDiv = document.createElement('div');
-        errorDiv.className = 'error';
-        errorDiv.id = 'login-error';
-        form.appendChild(errorDiv);
-
-        const submitBtn = document.createElement('button');
-        submitBtn.type = 'submit';
-        submitBtn.textContent = isSetup ? 'Create Account' : 'Login';
-        form.appendChild(submitBtn);
-
-        form.addEventListener('submit', async e=>{
-          e.preventDefault();
-          errorDiv.textContent = '';
-          const idVal = idInput.value.trim();
-          const pwdVal = pwdInput.value;
-          if(isSetup){
-            const confVal = document.getElementById('login-pwd-confirm').value;
-            if(pwdVal !== confVal){
-              errorDiv.textContent = 'Passwords do not match.';
-              return;
-            }
-          }
-          if(idVal.length < 3){
-            errorDiv.textContent = 'Login ID must be at least 3 characters.';
-            return;
-          }
-          if(pwdVal.length < 6){
-            errorDiv.textContent = 'Password must be at least 6 characters.';
-            return;
-          }
-
-          if(isSetup){
-            const salt = genSalt();
-            const stored = await hashPassword(pwdVal, salt);
-            const payload = {id:idVal, hash:stored};
-            localStorage.setItem(AUTH_KEY, JSON.stringify(payload));
-            unlockApp();
-          }else{
-            const storedObj = JSON.parse(localStorage.getItem(AUTH_KEY));
-            if(!storedObj || storedObj.id !== idVal){
-              errorDiv.textContent = 'Invalid ID or password.';
-              return;
-            }
-            const ok = await verifyPassword(pwdVal, storedObj.hash);
-            if(ok){
-              unlockApp();
-            }else{
-              errorDiv.textContent = 'Invalid ID or password.';
-            }
-          }
-        });
-
-        box.appendChild(form);
-        overlay.appendChild(box);
-        document.body.appendChild(overlay);
-      }
-
-      // Remove overlay and reveal app
-      function unlockApp(){
-        const ov = document.getElementById(overlayId);
-        if(ov) ov.remove();
-        // Ensure app UI is visible (in case hidden by CSS)
-        document.body.style.overflow = '';
-      }
-
-      // Show login overlay on every load; if no auth yet, show setup
-      function initAuth(){
-        const stored = localStorage.getItem(AUTH_KEY);
-        const isSetup = !stored;
-        buildOverlay(isSetup);
-        // Prevent scrolling while locked
-        document.body.style.overflow = 'hidden';
-      }
-
-      // Logout button injection
-      function injectLogout(){
-        const sidebar = document.querySelector('nav') || document.querySelector('.sidebar');
-        if(!sidebar) return;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = 'Logout';
-        btn.style.width = '100%';
-        btn.style.marginTop = '1rem';
-        btn.style.padding = '0.6rem';
-        btn.style.background = '#b91c1c';
-        btn.style.color = '#fff';
-        btn.style.border = 'none';
-        btn.style.borderRadius = '6px';
-        btn.style.cursor = 'pointer';
-        btn.addEventListener('click',()=>{ initAuth(); });
-        sidebar.appendChild(btn);
-      }
-
-      // Run on DOM ready
-      if(document.readyState === 'loading'){
-        document.addEventListener('DOMContentLoaded',()=>{ initAuth(); injectLogout(); });
-      }else{
-        initAuth();
-        injectLogout();
-      }
-    })();
-  </script>
-</body>
-</html>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pharmacy Medical Store System</title><link rel="stylesheet" href="styles.css"><style>[hidden]{display:none!important}body{margin:0;font-family:Arial,sans-serif;background:#f0fdf4;color:#123}.layout{display:flex;min-height:100vh}aside{width:220px;background:#065f46;color:#fff;padding:20px;box-sizing:border-box}aside button{display:block;width:100%;margin:8px 0;padding:11px;border:0;border-radius:8px;background:#047857;color:#fff;text-align:left;cursor:pointer}aside button:hover,aside button.on{background:#10b981}main{flex:1;padding:24px;overflow:auto}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}.card,.panel{background:#fff;border-radius:12px;padding:18px;box-shadow:0 2px 8px #0001;margin:14px 0}.card b{font-size:28px;color:#047857}table{width:100%;border-collapse:collapse}th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left}input,select{padding:10px;margin:5px;border:1px solid #bbb;border-radius:7px}.btn{background:#059669;color:#fff;border:0;padding:11px 18px;border-radius:8px;cursor:pointer}.red{background:#b91c1c}.low{color:#b45309;font-weight:bold}.out{color:#b91c1c;font-weight:bold}#auth{position:fixed;inset:0;background:#065f46;display:flex;align-items:center;justify-content:center;z-index:9999}#auth form{background:#fff;padding:32px;border-radius:16px;width:min(360px,90vw);box-sizing:border-box}#auth input{width:100%;box-sizing:border-box;margin:8px 0}#auth button{width:100%}.err{color:#b91c1c;min-height:20px}@media(max-width:700px){.layout{flex-direction:column}aside{width:100%}}</style></head><body>
+<div id="auth"><form id="authForm"><h2 id="authTitle" style="color:#065f46;text-align:center">Login</h2><p id="authNote" style="text-align:center"></p><input id="aid" placeholder="Login ID" autocomplete="username" required><input id="apw" type="password" placeholder="Password" autocomplete="current-password" required><input id="apw2" type="password" placeholder="Confirm Password" autocomplete="new-password" hidden><div class="err" id="aerr"></div><button class="btn" id="authBtn">Login</button></form></div>
+<div class="layout" id="app" hidden><aside><h2>💊 Pharmacy</h2><p>Medical Store System</p><div id="nav"></div><button class="red" onclick="lock()">🚪 Logout</button></aside><main><h1 id="title">Dashboard</h1><section id="view"></section></main></div>
+<script>
+let meds=JSON.parse(localStorage.getItem('ph_meds')||'null'),sales=JSON.parse(localStorage.getItem('ph_sales')||'[]'),cart=[],section='dashboard',editId=null;
+if(!meds){meds=[{id:1,name:'Paracetamol 500mg',cat:'Pain Relief',batch:'P101',price:120,stock:240,expiry:'2027-06-30',supplier:'ABC Pharma'},{id:2,name:'Amoxicillin 250mg',cat:'Antibiotic',batch:'A204',price:350,stock:8,expiry:'2027-02-15',supplier:'MedSupply'},{id:3,name:'Cetirizine 10mg',cat:'Allergy',batch:'C330',price:180,stock:0,expiry:'2026-12-31',supplier:'ABC Pharma'},{id:4,name:'Syringe 5ml',cat:'Medical Supplies',batch:'S501',price:50,stock:500,expiry:'2028-01-31',supplier:'MedSupply'},{id:5,name:'Needle 23G',cat:'Medical Supplies',batch:'N502',price:30,stock:450,expiry:'2028-01-31',supplier:'MedSupply'},{id:6,name:'Omeprazole 20mg',cat:'Gastric',batch:'O118',price:420,stock:65,expiry:'2027-04-30',supplier:'HealthCorp'}];save()}
+function save(){localStorage.setItem('ph_meds',JSON.stringify(meds));localStorage.setItem('ph_sales',JSON.stringify(sales))}
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=n=>'Rs '+Number(n||0).toFixed(2);
+const secs=[['dashboard','📊 Dashboard'],['medicines','💊 Medicines'],['stock','📦 Stock'],['expiry','⏰ Expiry'],['sales','🧾 Sales / POS'],['out','🚫 Out of Stock']];
+$('nav').innerHTML=secs.map(s=>`<button data-s="${s[0]}" onclick="go('${s[0]}')">${s[1]}</button>`).join('');
+function go(s){section=s;$('title').textContent=secs.find(x=>x[0]==s)[1].slice(2);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.s==s));render()}
+function status(m){let d=(new Date(m.expiry)-new Date())/864e5;return d<0?'<span class="out">Expired</span>':m.stock<=0?'<span class="out">Out of Stock</span>':m.stock<20?'<span class="low">Low Stock</span>':'In Stock'}
+function table(list,act){return `<div class="panel" style="overflow:auto"><table><tr><th>Medicine</th><th>Category</th><th>Batch</th><th>Price</th><th>Stock</th><th>Expiry</th><th>Status</th>${act?'<th>Action</th>':''}</tr>${list.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.cat)}</td><td>${esc(m.batch)}</td><td>${money(m.price)}</td><td>${m.stock}</td><td>${esc(m.expiry)}</td><td>${status(m)}</td>${act?`<td><button onclick="editMed(${m.id})">Edit</button> <button onclick="delMed(${m.id})">Delete</button></td>`:''}</tr>`).join('')||'<tr><td colspan="8">No records</td></tr>'}</table></div>`}
+function render(){let v=$('view'),today=new Date().toISOString().slice(0,10),ts=sales.filter(s=>String(s.date).slice(0,10)==today);
+if(section=='dashboard'){let low=meds.filter(m=>m.stock<20),exp=meds.filter(m=>{let d=(new Date(m.expiry)-new Date())/864e5;return d>=0&&d<=90});v.innerHTML=`<div class="cards"><div class="card">Total Medicines<br><b>${meds.length}</b></div><button class="card" onclick="go('stock')" style="text-align:left;cursor:pointer;border:0">Low Stock Alerts<br><b>${low.length}</b><br>Click to view list</button><div class="card">Expiring Soon<br><b>${exp.length}</b></div><div class="card">Today's Sales<br><b>${money(ts.reduce((a,s)=>a+ +s.total,0))}</b></div></div><h3>Low Stock</h3>${table(low)}`}
+else if(section=='medicines'){let cats=[...new Set(meds.map(m=>m.cat))];v.innerHTML=`<div class="panel"><input id="q" placeholder="Search medicine" oninput="renderList()"><select id="fc" onchange="renderList()"><option value="">All Categories</option>${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div><div class="panel"><h3>${editId?'Edit':'Add'} Medicine</h3><form onsubmit="saveMed(event)"><input id="mn" placeholder="Name" required><input id="mc" list="cats" placeholder="Category (type new)" required><datalist id="cats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="mb" placeholder="Batch"><input id="mp" type="number" step="0.01" placeholder="Sale Price" required><input id="ms" type="number" placeholder="Stock" required><input id="me" type="date" required><input id="msu" placeholder="Supplier"><button class="btn">Save Medicine</button></form></div><div id="list"></div>`;renderList();if(editId){let m=meds.find(x=>x.id==editId);mn.value=m.name;mc.value=m.cat;mb.value=m.batch;mp.value=m.price;ms.value=m.stock;me.value=m.expiry;msu.value=m.supplier||''}}
+else if(section=='stock'){let low=[...meds].filter(m=>m.stock<20).sort((a,b)=>a.stock-b.stock);v.innerHTML=`<div class="panel"><h3>Manual Restock</h3><form onsubmit="restock(event)"><select id="rm">${meds.map(m=>`<option value="${m.id}">${esc(m.name)} (${esc(m.cat)}) - stock ${m.stock}</option>`).join('')}</select><input id="rq" type="number" min="1" placeholder="Add quantity" required><button class="btn">Restock</button></form></div><h3>Low Stock & Out of Stock</h3>${table(low)}`}
+else if(section=='expiry'){v.innerHTML=table([...meds].sort((a,b)=>a.expiry.localeCompare(b.expiry)))}
+else if(section=='out'){v.innerHTML=table(meds.filter(m=>m.stock<=0))}
+else{let tot=sales.reduce((a,s)=>a+ +s.total,0),items=sales.reduce((a,s)=>a+ +(s.qty||0),0);v.innerHTML=`<div class="cards"><div class="card">Total Customers<br><b>${sales.length}</b></div><div class="card">Total Items Sold<br><b>${items}</b></div><div class="card">Total Sale Amount<br><b>${money(tot)}</b></div></div><div class="panel"><h3>New Sale</h3><input id="cust" placeholder="Customer name"><select id="pm">${meds.filter(m=>m.stock>0).map(m=>`<option value="${m.id}">${esc(m.name)} - ${money(m.price)} (stock ${m.stock})</option>`).join('')}</select><input id="pq" type="number" min="1" value="1"><button class="btn" onclick="addCart()">Add to Cart</button><div id="cartBox"></div></div><h3>Sales History</h3><div class="panel"><table><tr><th>Date</th><th>Customer</th><th>Items</th><th>Qty</th><th>Total</th></tr>${sales.slice().reverse().map(s=>`<tr><td>${esc(String(s.date).slice(0,10))}</td><td>${esc(s.customer||'Walk-in')}</td><td>${esc(s.items)}</td><td>${s.qty}</td><td>${money(s.total)}</td></tr>`).join('')}</table></div>`;drawCart()}}
+function renderList(){let q=($('q').value||'').toLowerCase(),c=$('fc').value;$('list').innerHTML=table(meds.filter(m=>(!c||m.cat==c)&&m.name.toLowerCase().includes(q)),1)}
+function saveMed(e){e.preventDefault();let d={name:mn.value,cat:mc.value,batch:mb.value,price:+mp.value,stock:+ms.value,expiry:me.value,supplier:msu.value};if(editId)Object.assign(meds.find(m=>m.id==editId),d);else meds.push({id:Date.now(),...d});editId=null;save();render()}
+function editMed(id){editId=id;render()}function delMed(id){if(confirm('Delete this medicine?')){meds=meds.filter(m=>m.id!=id);save();render()}}
+function restock(e){e.preventDefault();let m=meds.find(x=>x.id==rm.value);m.stock+=+rq.value;save();render();alert('Restocked: '+m.name+' stock is now '+m.stock)}
+function addCart(){let m=meds.find(x=>x.id==pm.value),q=+pq.value;if(q>m.stock)return alert('Not enough stock');cart.push({id:m.id,name:m.name,price:m.price,qty:q});drawCart()}
+function drawCart(){let b=$('cartBox');if(!b)return;b.innerHTML=cart.length?`<table><tr><th>Item</th><th>Qty</th><th>Amount</th></tr>${cart.map(c=>`<tr><td>${esc(c.name)}</td><td>${c.qty}</td><td>${money(c.price*c.qty)}</td></tr>`).join('')}</table><h3>Total: ${money(cart.reduce((a,c)=>a+c.price*c.qty,0))}</h3><button class="btn" onclick="checkout()">Checkout</button>`:'<p>Cart is empty</p>'}
+function checkout(){let total=cart.reduce((a,c)=>a+c.price*c.qty,0),qty=cart.reduce((a,c)=>a+c.qty,0);cart.forEach(c=>meds.find(m=>m.id==c.id).stock-=c.qty);sales.push({date:new Date().toISOString(),customer:cust.value||'Walk-in',items:cart.map(c=>c.name+' x'+c.qty).join(', '),qty,total});cart=[];save();render();alert('Sale completed. Receipt total: '+money(total))}
+async function hash(p,s){let h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s+p));return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function setupMode(){let has=!!localStorage.getItem('ph_auth');authTitle.textContent=has?'Login':'Create your login';authNote.textContent=has?'Enter your Login ID and password':'First time: create your own Login ID and password';apw2.hidden=has;authBtn.textContent=has?'Login':'Create Account'}
+function lock(){$('app').hidden=true;$('auth').style.display='flex';apw.value='';setupMode()}
+authForm.onsubmit=async e=>{e.preventDefault();aerr.textContent='';let id=aid.value.trim(),pw=apw.value,stored=JSON.parse(localStorage.getItem('ph_auth')||'null');if(id.length<3||pw.length<6)return aerr.textContent='Login ID minimum 3 and password minimum 6 characters.';if(!stored){if(pw!=apw2.value)return aerr.textContent='Passwords do not match.';let salt=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('ph_auth',JSON.stringify({id,salt,hash:await hash(pw,salt)}))}else if(stored.id!=id||stored.hash!=await hash(pw,stored.salt))return aerr.textContent='Invalid Login ID or password.';$('auth').style.display='none';$('app').hidden=false;go('dashboard')};
+try{let a=JSON.parse(localStorage.getItem('ph_auth'));if(a&&!a.salt)localStorage.removeItem('ph_auth')}catch(e){}setupMode();setupMode();
+</script></body></html>
