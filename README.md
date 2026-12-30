@@ -1,2 +1,5 @@
-# codeaibc-shafqat-blank-html
-Blank HTML project by shafqat Ali
+# Blank HTML project
+
+Built by **shafqat Ali** with CodeAIBC Studio.
+
+Live website: https://codeaibc.commandercity.org/shafqat/blank-html/
